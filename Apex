@@ -1,0 +1,753 @@
+{
+  "name": "apex-live",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.12.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.2"
+  }
+}
+
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()]
+});
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Apex Academy Dashboard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import "./styles.css";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+import React, { useMemo, useState } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from "recharts";
+
+const METRICS = [
+  { key: "ohVelo", label: "OH Velo", unit: "mph" },
+  { key: "exitVelo", label: "Exit Velo", unit: "mph" },
+  { key: "dash40", label: "40 Yard Dash", unit: "sec" },
+  { key: "dash20", label: "20 Yard Dash", unit: "sec" },
+  { key: "shuttle5105", label: "5-10-5 Shuttle", unit: "sec" },
+  { key: "homeToFirst", label: "Home to 1st", unit: "sec" },
+  { key: "forcePlate", label: "Force Plate", unit: "pts" }
+];
+
+const membershipOptions = [
+  { value: "founding", label: "Founding Member", price: 250 },
+  { value: "offseason", label: "Off-Season Academy", price: 350 },
+  { value: "summer", label: "Summer Academy", price: 650 },
+  { value: "college", label: "College Fellow", price: 150 },
+  { value: "pro", label: "Pro / Elite", price: 400 }
+];
+
+const starterPlayers = [
+  {
+    id: "1",
+    firstName: "Jordan",
+    lastName: "Lopez",
+    position: "C",
+    level: "College",
+    gradYear: "2027",
+    team: "Apex Fellows",
+    membership: "college",
+    paymentStatus: "paid",
+    attendanceRate: 94,
+    notes: "Leadership-focused catcher. Strong mentor profile.",
+    entries: [
+      {
+        date: "2026-01-10",
+        ohVelo: 61,
+        exitVelo: 74,
+        dash40: 5.72,
+        dash20: 3.29,
+        shuttle5105: 5.1,
+        homeToFirst: 3.18,
+        forcePlate: 78
+      },
+      {
+        date: "2026-02-10",
+        ohVelo: 63,
+        exitVelo: 77,
+        dash40: 5.61,
+        dash20: 3.21,
+        shuttle5105: 4.96,
+        homeToFirst: 3.11,
+        forcePlate: 82
+      },
+      {
+        date: "2026-03-10",
+        ohVelo: 64,
+        exitVelo: 79,
+        dash40: 5.54,
+        dash20: 3.17,
+        shuttle5105: 4.89,
+        homeToFirst: 3.04,
+        forcePlate: 85
+      }
+    ]
+  },
+  {
+    id: "2",
+    firstName: "Maya",
+    lastName: "Carter",
+    position: "OF",
+    level: "Youth",
+    gradYear: "2029",
+    team: "NorCal Elite",
+    membership: "summer",
+    paymentStatus: "paid",
+    attendanceRate: 88,
+    notes: "Explosive runner with strong upside.",
+    entries: [
+      {
+        date: "2026-01-10",
+        ohVelo: 55,
+        exitVelo: 69,
+        dash40: 5.48,
+        dash20: 3.12,
+        shuttle5105: 4.91,
+        homeToFirst: 2.98,
+        forcePlate: 73
+      },
+      {
+        date: "2026-02-10",
+        ohVelo: 57,
+        exitVelo: 71,
+        dash40: 5.39,
+        dash20: 3.06,
+        shuttle5105: 4.82,
+        homeToFirst: 2.92,
+        forcePlate: 77
+      },
+      {
+        date: "2026-03-10",
+        ohVelo: 58,
+        exitVelo: 73,
+        dash40: 5.31,
+        dash20: 3.0,
+        shuttle5105: 4.75,
+        homeToFirst: 2.88,
+        forcePlate: 80
+      }
+    ]
+  }
+];
+
+function getLatestEntry(player) {
+  return player.entries[player.entries.length - 1] || {};
+}
+
+export default function App() {
+  const [players, setPlayers] = useState(starterPlayers);
+  const [selectedPlayerId, setSelectedPlayerId] = useState("1");
+  const [metricKey, setMetricKey] = useState("exitVelo");
+  const [search, setSearch] = useState("");
+  const [newPlayer, setNewPlayer] = useState({
+    firstName: "",
+    lastName: "",
+    position: "",
+    level: "Youth",
+    gradYear: "",
+    team: "",
+    membership: "offseason",
+    paymentStatus: "paid",
+    attendanceRate: 100,
+    notes: ""
+  });
+
+  const selectedPlayer = useMemo(
+    () => players.find((p) => p.id === selectedPlayerId) || players[0],
+    [players, selectedPlayerId]
+  );
+
+  const filteredPlayers = useMemo(() => {
+    const q = search.toLowerCase();
+    return players.filter((p) =>
+      `${p.firstName} ${p.lastName} ${p.position} ${p.level} ${p.team}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [players, search]);
+
+  const chartData = (selectedPlayer?.entries || []).map((entry) => ({
+    date: entry.date,
+    [metricKey]: entry[metricKey]
+  }));
+
+  const monthlyRevenue = players.reduce((sum, p) => {
+    const plan = membershipOptions.find((m) => m.value === p.membership);
+    return sum + (plan?.price || 0);
+  }, 0);
+
+  const addPlayer = () => {
+    if (!newPlayer.firstName || !newPlayer.lastName) return;
+    const player = {
+      id: String(Date.now()),
+      ...newPlayer,
+      entries: []
+    };
+    setPlayers((prev) => [player, ...prev]);
+    setSelectedPlayerId(player.id);
+    setNewPlayer({
+      firstName: "",
+      lastName: "",
+      position: "",
+      level: "Youth",
+      gradYear: "",
+      team: "",
+      membership: "offseason",
+      paymentStatus: "paid",
+      attendanceRate: 100,
+      notes: ""
+    });
+  };
+
+  return (
+    <div className="page">
+      <header className="topbar">
+        <div>
+          <h1>Apex Academy Dashboard</h1>
+          <p>Player profiles, long-term metric tracking, and academy revenue visibility.</p>
+        </div>
+      </header>
+
+      <section className="stats-grid">
+        <div className="card stat-card">
+          <div className="stat-label">Roster</div>
+          <div className="stat-value">{players.length}</div>
+          <div className="stat-sub">Active athletes</div>
+        </div>
+        <div className="card stat-card">
+          <div className="stat-label">Projected Monthly Revenue</div>
+          <div className="stat-value">${monthlyRevenue.toLocaleString()}</div>
+          <div className="stat-sub">Based on memberships</div>
+        </div>
+      </section>
+
+      <section className="layout">
+        <aside className="card sidebar">
+          <h2>Players</h2>
+          <input
+            className="input"
+            placeholder="Search athletes..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <div className="player-list">
+            {filteredPlayers.map((player) => {
+              const latest = getLatestEntry(player);
+              const membership = membershipOptions.find((m) => m.value === player.membership);
+              return (
+                <button
+                  key={player.id}
+                  className={`player-item ${selectedPlayerId === player.id ? "active" : ""}`}
+                  onClick={() => setSelectedPlayerId(player.id)}
+                >
+                  <div className="player-name">
+                    {player.firstName} {player.lastName}
+                  </div>
+                  <div className="player-meta">
+                    {player.position} • {player.level} • {player.team}
+                  </div>
+                  <div className="pill-row">
+                    <span className="pill">{membership?.label || "Member"}</span>
+                    <span className="pill">{player.paymentStatus}</span>
+                  </div>
+                  <div className="player-small-stats">
+                    <span>Attendance: {player.attendanceRate}%</span>
+                    <span>Exit Velo: {latest.exitVelo ?? "—"}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="divider" />
+
+          <h3>Add Player</h3>
+          <div className="form-grid">
+            <input
+              className="input"
+              placeholder="First Name"
+              value={newPlayer.firstName}
+              onChange={(e) => setNewPlayer({ ...newPlayer, firstName: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Last Name"
+              value={newPlayer.lastName}
+              onChange={(e) => setNewPlayer({ ...newPlayer, lastName: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Position"
+              value={newPlayer.position}
+              onChange={(e) => setNewPlayer({ ...newPlayer, position: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Grad Year"
+              value={newPlayer.gradYear}
+              onChange={(e) => setNewPlayer({ ...newPlayer, gradYear: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Team"
+              value={newPlayer.team}
+              onChange={(e) => setNewPlayer({ ...newPlayer, team: e.target.value })}
+            />
+            <select
+              className="input"
+              value={newPlayer.level}
+              onChange={(e) => setNewPlayer({ ...newPlayer, level: e.target.value })}
+            >
+              <option>Youth</option>
+              <option>College</option>
+              <option>Pro</option>
+            </select>
+            <select
+              className="input"
+              value={newPlayer.membership}
+              onChange={(e) => setNewPlayer({ ...newPlayer, membership: e.target.value })}
+            >
+              {membershipOptions.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="input"
+              value={newPlayer.paymentStatus}
+              onChange={(e) => setNewPlayer({ ...newPlayer, paymentStatus: e.target.value })}
+            >
+              <option value="paid">paid</option>
+              <option value="due">due</option>
+              <option value="scholarship">scholarship</option>
+            </select>
+          </div>
+
+          <textarea
+            className="input textarea"
+            placeholder="Notes"
+            value={newPlayer.notes}
+            onChange={(e) => setNewPlayer({ ...newPlayer, notes: e.target.value })}
+          />
+
+          <button className="button" onClick={addPlayer}>
+            Save Player
+          </button>
+        </aside>
+
+        <main className="main-panel">
+          {selectedPlayer && (
+            <>
+              <div className="card">
+                <div className="main-header">
+                  <div>
+                    <h2>
+                      {selectedPlayer.firstName} {selectedPlayer.lastName}
+                    </h2>
+                    <p>
+                      {selectedPlayer.position} • {selectedPlayer.level} • {selectedPlayer.team} •{" "}
+                      {selectedPlayer.gradYear}
+                    </p>
+                  </div>
+                  <div className="pill-row">
+                    <span className="pill">
+                      {
+                        membershipOptions.find((m) => m.value === selectedPlayer.membership)
+                          ?.label
+                      }
+                    </span>
+                    <span className="pill">{selectedPlayer.paymentStatus}</span>
+                  </div>
+                </div>
+
+                <div className="stats-grid player-stats">
+                  <div className="stat-box">
+                    <div className="stat-label">Attendance</div>
+                    <div className="stat-value">{selectedPlayer.attendanceRate}%</div>
+                  </div>
+                  <div className="stat-box">
+                    <div className="stat-label">Latest Exit Velo</div>
+                    <div className="stat-value">{getLatestEntry(selectedPlayer).exitVelo ?? "—"}</div>
+                  </div>
+                  <div className="stat-box">
+                    <div className="stat-label">Latest OH Velo</div>
+                    <div className="stat-value">{getLatestEntry(selectedPlayer).ohVelo ?? "—"}</div>
+                  </div>
+                  <div className="stat-box">
+                    <div className="stat-label">Latest Force Plate</div>
+                    <div className="stat-value">{getLatestEntry(selectedPlayer).forcePlate ?? "—"}</div>
+                  </div>
+                </div>
+
+                <div className="notes-box">
+                  <strong>Notes:</strong> {selectedPlayer.notes || "No notes yet."}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="chart-header">
+                  <h3>Metric Trends</h3>
+                  <select
+                    className="input metric-select"
+                    value={metricKey}
+                    onChange={(e) => setMetricKey(e.target.value)}
+                  >
+                    {METRICS.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.label} ({m.unit})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="chart-wrap">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey={metricKey} strokeWidth={3} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="card">
+                <h3>Testing History</h3>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>OH Velo</th>
+                        <th>Exit Velo</th>
+                        <th>40Y</th>
+                        <th>20Y</th>
+                        <th>5-10-5</th>
+                        <th>Home to 1st</th>
+                        <th>Force Plate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedPlayer.entries.map((entry) => (
+                        <tr key={entry.date}>
+                          <td>{entry.date}</td>
+                          <td>{entry.ohVelo ?? "—"}</td>
+                          <td>{entry.exitVelo ?? "—"}</td>
+                          <td>{entry.dash40 ?? "—"}</td>
+                          <td>{entry.dash20 ?? "—"}</td>
+                          <td>{entry.shuttle5105 ?? "—"}</td>
+                          <td>{entry.homeToFirst ?? "—"}</td>
+                          <td>{entry.forcePlate ?? "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </main>
+      </section>
+    </div>
+  );
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f5f5f4;
+  color: #111827;
+}
+
+.page {
+  padding: 24px;
+}
+
+.topbar h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.topbar p {
+  margin: 0;
+  color: #57534e;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.sidebar h2,
+.sidebar h3,
+.main-panel h2,
+.main-panel h3 {
+  margin-top: 0;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.player-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .player-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-card,
+.stat-box {
+  background: #fafaf9;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #78716c;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: #78716c;
+  margin-top: 4px;
+}
+
+.input,
+.textarea,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6d3d1;
+  border-radius: 12px;
+  background: white;
+  font-size: 14px;
+}
+
+.textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.button {
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 12px;
+  background: black;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.player-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.player-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #d6d3d1;
+  border-radius: 16px;
+  background: white;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.player-item.active {
+  background: #f5f5f4;
+  border-color: #111827;
+}
+
+.player-name {
+  font-weight: 700;
+}
+
+.player-meta {
+  color: #78716c;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.player-small-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #57534e;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f5f5f4;
+  font-size: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.divider {
+  height: 1px;
+  background: #e7e5e4;
+  margin: 18px 0;
+}
+
+.main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.main-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.notes-box {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fafaf9;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.metric-select {
+  max-width: 260px;
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 320px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid #e7e5e4;
+  font-size: 14px;
+}
+
+npm install
+npm run dev
+
+http://localhost:5173
+
+index.html
+package.json
+vite.config.js
+src/
